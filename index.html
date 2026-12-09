@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiwi Touch</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Touch">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: plain, quick, one thumb on the sideline with a pack of six year olds.
+   IDEA: the coach's sub board: who is on, who is waiting, who goes next.
+   PICTURE: the next swap, big, with one button; the field and bench lists under it.
+   COLOUR and TYPE: brand.md, ink #1e2a30 on white, one accent #3d7a68, Aptos.
+   LAYOUT: one column, phone first. Tabs on top, clock, next swap, field, bench. */
+:root{--ink:#1e2a30;--paper:#ffffff;--accent:#3d7a68}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 Aptos,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:22px;line-height:1.1;margin:4px 0 6px;font-weight:600}
+nav{display:flex;border-bottom:1px solid var(--ink);margin:0 -12px 10px;padding:0 12px;position:sticky;top:0;background:var(--paper);z-index:3}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;font:inherit;font-weight:600;color:var(--ink);padding:10px 0;min-height:46px;cursor:pointer}
+nav button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent)}
+button{font:inherit;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:0;border-bottom:1px solid var(--ink);padding:6px 0;width:100%;border-radius:0}
+input:focus{outline:2px solid var(--accent);outline-offset:2px}
+.clock{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.clock b{font-size:44px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.clock small{display:block;font-size:14px;margin-top:4px}
+.btn{min-height:50px;border:1px solid var(--ink);background:var(--paper);font-size:17px;font-weight:600;border-radius:4px;padding:0 18px}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.btn.wide{width:100%}
+.btn.small{min-height:44px;font-size:15px;font-weight:400;padding:0 12px}
+.next{margin:14px 0 6px;padding:12px;border:2px solid var(--accent);border-radius:4px}
+.next.due{background:var(--accent);color:var(--paper)}
+.next.due .btn.go{background:var(--paper);color:var(--accent);border-color:var(--paper)}
+.next h2{font-size:15px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between}
+.next h2 span{font-variant-numeric:tabular-nums}
+.pair{font-size:20px;margin:4px 0;display:flex;gap:8px;flex-wrap:wrap}
+.pair span{white-space:nowrap}
+.pair em{font-style:normal;font-size:14px;align-self:center}
+.next .btn{margin-top:8px}
+.hint{font-size:14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3{font-size:15px;font-weight:600;margin:16px 0 2px;display:flex;justify-content:space-between}
+.kid{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #1e2a3022;padding:10px 6px;min-height:56px;text-align:left}
+.kid.sel{background:#3d7a6814;box-shadow:inset 4px 0 0 var(--accent)}
+.kid .nm{flex:1;font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kid .st{font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kid .st b{display:block;font-size:20px}
+.kid.bench .st b{color:var(--accent)}
+.kid.out{opacity:.5}
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1e2a3022;min-height:52px}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:none;border:0;font-size:14px;text-decoration:underline;min-height:44px;padding:0 6px}
+.here{min-height:40px;min-width:76px;border:1px solid var(--ink);background:var(--paper);border-radius:4px;font-size:14px}
+.here.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.add{display:flex;gap:10px;margin:14px 0}
+.step{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.step button{width:44px;height:44px;border:1px solid var(--ink);background:none;font-size:20px;border-radius:4px}
+.step b{min-width:64px;text-align:center}
+.note{font-size:14px;margin:10px 0}
+.empty{padding:20px 0}
+.game{display:flex;gap:10px;margin:4px 0 12px}
+.game label{flex:1;font-size:13px}
+.game label.d{flex:.8}
+details{border-bottom:1px solid #1e2a3022;padding:10px 0}
+summary{cursor:pointer;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid #1e2a3022;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600}
+textarea{font:inherit;font-size:14px;width:100%;min-height:90px;border:1px solid var(--ink);padding:8px;color:var(--ink);background:var(--paper)}
+.gap{height:10px}
+</style>
+</head>
+<body>
+<main id="app"><h1>Kiwi Touch</h1><p class="note">Loading.</p></main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const nice = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-NZ',{weekday:'short',day:'numeric',month:'short'}); };
+const mmss = ms => { const t = Math.max(0, Math.floor(ms/1000)); return Math.floor(t/60) + ':' + String(t%60).padStart(2,'0'); };
+const mins = ms => Math.round(ms/60000);
+
+let S = ls.get('kt-shared') || {squad: [], field: 6, every: 4, many: 0, half: 15, games: []};
+let G = ls.get('kt-game');
+let tab = ls.get('kt-tab') || 'game';
+let sel = null, confirmEnd = false, msg = '', lock = null;
+
+function fresh(){ return {date: today(), vs: '', here: {}, started: false, running: false, runStart: 0, before: 0, half: 1, halfStart: 0, lastSwap: 0, alerted: -1, kids: {}}; }
+if (!G) G = fresh();
+const save = () => { ls.set('kt-shared', S); ls.set('kt-game', G); ls.set('kt-tab', tab); };
+const gt = () => G.before + (G.running ? Date.now() - G.runStart : 0);
+const isHere = n => G.here[n] !== false;
+const present = () => S.squad.filter(isHere);
+
+/* Every kid who is here has a record: on or off, since when (game time), and time banked on and off. */
+function sync(){
+  const g = gt(), here = present();
+  let onCount = here.filter(n => G.kids[n] && G.kids[n].on).length;
+  for (const n of here){
+    if (!G.kids[n]){ const on = !G.started && onCount < S.field; if (on) onCount++; G.kids[n] = {on, since: g, onMs: 0, offMs: 0}; }
+    if (G.kids[n].gone){ G.kids[n].gone = false; G.kids[n].on = false; G.kids[n].since = g; }
+  }
+  for (const n in G.kids){ if (!here.includes(n) && !G.kids[n].gone){ bank(G.kids[n], g); G.kids[n].on = false; G.kids[n].gone = true; } }
+}
+function bank(k, g){ const d = g - k.since; if (k.on) k.onMs += d; else if (!k.gone) k.offMs += d; k.since = g; }
+const stint = k => gt() - k.since;
+const totOn = k => k.onMs + (k.on && !k.gone ? stint(k) : 0);
+const totOff = k => k.offMs + (!k.on && !k.gone ? stint(k) : 0);
+const field = () => present().filter(n => G.kids[n] && G.kids[n].on);
+const bench = () => present().filter(n => G.kids[n] && !G.kids[n].on);
+
+function suggest(){
+  const f = field().slice().sort((a,b) => stint(G.kids[b]) - stint(G.kids[a]) || totOn(G.kids[b]) - totOn(G.kids[a]));
+  const b = bench().slice().sort((a,c) => stint(G.kids[c]) - stint(G.kids[a]) || totOn(G.kids[a]) - totOn(G.kids[c]));
+  const k = Math.min(S.many || b.length, b.length, f.length);
+  const pairs = [];
+  for (let i = 0; i < k; i++) pairs.push([f[i], b[i]]);
+  return pairs;
+}
+function swap(off, on){
+  const g = gt(), a = G.kids[off], b = G.kids[on];
+  bank(a, g); bank(b, g); a.on = false; b.on = true; G.lastSwap = g;
+}
+
+function gameView(){
+  sync();
+  const f = field(), b = bench();
+  let h = '';
+  if (!S.squad.length) return '<p class="empty">No kids yet. Add them on the Kids tab.</p>';
+  h += '<div class="clock"><div><b data-tk="clock">0:00</b><small>Half ' + G.half + ' of 2 · ' + S.half + ' min halves</small></div>'
+    + (!G.started ? '<button class="btn go" data-a="start"' + (f.length ? '' : ' disabled') + '>Start</button>'
+      : G.running ? '<button class="btn" data-a="pause">Pause</button>' : '<button class="btn go" data-a="resume">Go</button>') + '</div>';
+  if (G.started && G.half === 1) h += '<div class="hint"><span></span><button class="btn small" data-a="halftime">Half time</button></div>';
+  if (!G.started){
+    h += '<p class="note">Tap a kid to move them between the field and the bench. ' + f.length + ' on the field. Then tap Start.</p>';
+  } else if (b.length){
+    const pairs = suggest();
+    h += '<div class="next" id="next"><h2>Next swap <span data-tk="count"></span></h2>'
+      + pairs.map(([o,i]) => '<p class="pair"><span>' + esc(i) + ' on</span><em>for</em><span>' + esc(o) + '</span></p>').join('')
+      + '<button class="btn go wide" data-a="swapnow">Swap now</button></div>';
+  }
+  if (sel){
+    const k = G.kids[sel];
+    h += '<p class="hint"><span>' + esc(sel) + ' picked. Tap a kid ' + (k.on ? 'on the bench' : 'on the field') + ' to swap.</span><button class="x" data-a="unsel">Cancel</button></p>';
+  }
+  const row = (n, side) => {
+    const k = G.kids[n];
+    return '<li><button class="kid ' + side + (sel === n ? ' sel' : '') + '" data-a="kid" data-n="' + esc(n) + '"><span class="nm">' + esc(n) + '</span>'
+      + '<span class="st"><b data-tk="st" data-n="' + esc(n) + '"></b><span data-tk="tot" data-n="' + esc(n) + '"></span></span></button></li>';
+  };
+  h += '<h3><span>On the field</span><span>' + f.length + ' of ' + S.field + '</span></h3><ul>' + f.map(n => row(n, 'field')).join('') + '</ul>';
+  h += '<h3><span>Bench</span><span>' + b.length + '</span></h3>' + (b.length ? '<ul>' + b.map(n => row(n, 'bench')).join('') + '</ul>' : '<p class="note">Nobody on the bench.</p>');
+  const away = S.squad.filter(n => !isHere(n));
+  if (away.length) h += '<p class="note">Away today: ' + away.map(esc).join(', ') + '. Change that on the Kids tab.</p>';
+  return h;
+}
+
+function kidsView(){
+  const many = S.many ? S.many + (S.many === 1 ? ' kid' : ' kids') : 'Whole bench';
+  return '<p class="note">Tap Here or Away for who turned up today.</p><ul>' + S.squad.map((n,i) => '<li class="row"><span class="nm">' + esc(n) + '</span>'
+    + '<button class="here' + (isHere(n) ? ' on' : '') + '" data-a="here" data-n="' + esc(n) + '">' + (isHere(n) ? 'Here' : 'Away') + '</button>'
+    + '<button class="x" data-a="up" data-i="' + i + '"' + (i ? '' : ' disabled') + '>Up</button><button class="x" data-a="rm" data-i="' + i + '">Remove</button></li>').join('') + '</ul>'
+    + '<form class="add" id="addf"><input id="nm" placeholder="Kid\'s name" autocomplete="off" aria-label="Kid\'s name"><button class="btn go">Add</button></form>'
+    + '<h3>Game settings</h3>'
+    + '<div class="row"><span>On the field</span><span class="step"><button data-a="set" data-k="field" data-v="-1" aria-label="Fewer">−</button><b>' + S.field + '</b><button data-a="set" data-k="field" data-v="1" aria-label="More">+</button></span></div>'
+    + '<div class="row"><span>Swap every</span><span class="step"><button data-a="set" data-k="every" data-v="-1" aria-label="Less">−</button><b>' + S.every + ' min</b><button data-a="set" data-k="every" data-v="1" aria-label="More">+</button></span></div>'
+    + '<div class="row"><span>Swap at a time</span><span class="step"><button data-a="set" data-k="many" data-v="-1" aria-label="Fewer">−</button><b>' + many + '</b><button data-a="set" data-k="many" data-v="1" aria-label="More">+</button></span></div>'
+    + '<div class="row"><span>Each half</span><span class="step"><button data-a="set" data-k="half" data-v="-1" aria-label="Less">−</button><b>' + S.half + ' min</b><button data-a="set" data-k="half" data-v="1" aria-label="More">+</button></span></div>'
+    + '<h3>Backup</h3><p class="note">Everything is kept on this phone only. Copy the season now and then and paste it into an email or a note.</p>'
+    + '<button class="btn wide" data-a="copy">' + (msg || 'Copy the season') + '</button>'
+    + '<details><summary>Put a backup back</summary><p class="note">Paste a copied season here. It replaces what is on this phone.</p><textarea id="bk" aria-label="Backup"></textarea><div class="gap"></div><button class="btn go wide" data-a="restore">Put it back</button></details>';
+}
+
+function gamesView(){
+  let h = '<div class="game"><label>Playing<input id="vs" value="' + esc(G.vs) + '" autocomplete="off"></label><label class="d">Date<input id="dt" type="date" value="' + esc(G.date) + '"></label></div>'
+    + '<button class="btn go wide" data-a="end"' + (G.started ? '' : ' disabled') + '>' + (confirmEnd ? 'Tap again to save and start a new game' : 'Finish and save this game') + '</button>';
+  if (!S.games.length) return h + '<p class="empty">No games saved yet.</p>';
+  const tot = {};
+  for (const g of S.games) for (const k of g.kids){ tot[k.name] = tot[k.name] || {games: 0, on: 0}; tot[k.name].games++; tot[k.name].on += k.on; }
+  h += '<h3>This season, minutes on</h3><table><tr><th>Kid</th><th>Games</th><th>Minutes</th><th>Each game</th></tr>'
+    + Object.keys(tot).map(n => '<tr><td>' + esc(n) + '</td><td>' + tot[n].games + '</td><td>' + tot[n].on + '</td><td>' + Math.round(tot[n].on / tot[n].games) + '</td></tr>').join('') + '</table>';
+  h += '<h3>Games</h3>' + S.games.slice().reverse().map(g => '<details><summary><span>' + esc(nice(g.date)) + (g.vs ? ' v ' + esc(g.vs) : '') + '</span><span>' + g.length + ' min</span></summary>'
+    + '<table><tr><th>Kid</th><th>On</th><th>Off</th></tr>' + g.kids.map(k => '<tr><td>' + esc(k.name) + '</td><td>' + k.on + '</td><td>' + k.off + '</td></tr>').join('') + '</table></details>').join('');
+  return h;
+}
+
+function render(){
+  const tabs = [['game','Game'],['kids','Kids'],['games','Games']];
+  let body = tab === 'kids' ? kidsView() : tab === 'games' ? gamesView() : gameView();
+  $('#app').innerHTML = '<h1>Kiwi Touch' + (G.vs ? ' v ' + esc(G.vs) : '') + '</h1>'
+    + '<nav role="tablist">' + tabs.map(([k,l]) => '<button role="tab" data-a="tab" data-t="' + k + '" aria-selected="' + (tab === k) + '">' + l + '</button>').join('') + '</nav>' + body;
+  tick();
+}
+
+/* Only the numbers change each second; the buttons stay put so a tap never lands on a redrawn screen. */
+function tick(){
+  if (tab !== 'game') return;
+  const g = gt();
+  for (const el of document.querySelectorAll('[data-tk]')){
+    const t = el.dataset.tk, k = G.kids[el.dataset.n];
+    if (t === 'clock') el.textContent = mmss(g - G.halfStart);
+    else if (t === 'count'){
+      const left = G.lastSwap + S.every * 60000 - g;
+      el.textContent = left > 0 ? 'in ' + mmss(left) : 'due now';
+      const card = $('#next'); if (card) card.classList.toggle('due', left <= 0);
+      if (left <= 0 && G.running && G.alerted !== G.lastSwap){ G.alerted = G.lastSwap; save(); try { navigator.vibrate && navigator.vibrate([300,150,300]); } catch(e){} }
+    }
+    else if (t === 'st' && k) el.textContent = (k.on ? 'on ' : 'off ') + mmss(stint(k));
+    else if (t === 'tot' && k) el.textContent = k.on ? 'played ' + mmss(totOn(k)) : 'played ' + mmss(totOn(k));
+  }
+}
+setInterval(tick, 500);
+
+async function wake(on){
+  try {
+    if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request('screen');
+    if (!on && lock){ await lock.release(); lock = null; }
+  } catch(e){ lock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ lock = null; if (G.running) wake(true); render(); } });
+
+async function act(e){
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (a !== 'end') confirmEnd = false;
+  if (a !== 'copy' && a !== 'restore') msg = '';
+  if (a === 'tab'){ tab = b.dataset.t; sel = null; }
+  if (a === 'start'){ sync(); G.started = true; G.running = true; G.runStart = Date.now(); G.before = 0; G.halfStart = 0; G.lastSwap = 0; for (const n in G.kids){ const k = G.kids[n]; k.since = 0; k.onMs = 0; k.offMs = 0; } wake(true); }
+  if (a === 'pause'){ G.before = gt(); G.running = false; wake(false); }
+  if (a === 'resume'){ G.runStart = Date.now(); G.running = true; wake(true); }
+  if (a === 'halftime'){ G.before = gt(); G.running = false; G.half = 2; G.halfStart = G.before; wake(false); }
+  if (a === 'swapnow'){ for (const [o,i] of suggest()) swap(o, i); sel = null; }
+  if (a === 'unsel') sel = null;
+  if (a === 'kid'){
+    const n = b.dataset.n, k = G.kids[n];
+    if (!G.started){ k.on = !k.on; }
+    else if (!sel || sel === n) sel = sel === n ? null : n;
+    else if (G.kids[sel].on === k.on) sel = n;
+    else { if (k.on) swap(n, sel); else swap(sel, n); sel = null; }
+  }
+  if (a === 'here'){ const n = b.dataset.n; G.here[n] = !isHere(n); sync(); }
+  if (a === 'rm'){ S.squad.splice(+b.dataset.i, 1); }
+  if (a === 'up'){ const i = +b.dataset.i; [S.squad[i-1], S.squad[i]] = [S.squad[i], S.squad[i-1]]; }
+  if (a === 'set'){
+    const k = b.dataset.k, v = +b.dataset.v;
+    const lim = {field: [3, 10], every: [1, 15], many: [0, 6], half: [5, 40]}[k];
+    S[k] = Math.max(lim[0], Math.min(lim[1], S[k] + v));
+  }
+  if (a === 'copy'){ try { await navigator.clipboard.writeText(JSON.stringify({kiwiTouch: 1, S, G})); msg = 'Copied. Paste it into an email or a note.'; } catch(err){ msg = 'Could not copy on this phone'; } }
+  if (a === 'restore'){ try { const d = JSON.parse($('#bk').value); if (!d.S || !Array.isArray(d.S.squad)) throw 0; S = d.S; G = d.G || fresh(); msg = 'Backup put back'; } catch(err){ msg = 'That paste is not a backup from this app'; } }
+  if (a === 'end'){
+    if (!confirmEnd) confirmEnd = true;
+    else {
+      confirmEnd = false;
+      const g = gt(); sync();
+      for (const n in G.kids) if (!G.kids[n].gone) bank(G.kids[n], g);
+      S.games.push({date: G.date, vs: G.vs, length: mins(g), kids: Object.keys(G.kids).filter(n => G.kids[n].onMs + G.kids[n].offMs > 0).map(n => ({name: n, on: mins(G.kids[n].onMs), off: mins(G.kids[n].offMs)}))});
+      const here = G.here;
+      G = fresh(); G.here = here; sel = null; wake(false);
+    }
+  }
+  save(); render();
+}
+$('#app').addEventListener('click', act);
+$('#app').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#nm').value.trim();
+  if (v && !S.squad.includes(v)){ S.squad.push(v); sync(); save(); }
+  render(); $('#nm').focus();
+});
+$('#app').addEventListener('input', e => {
+  if (e.target.id === 'vs') G.vs = e.target.value;
+  if (e.target.id === 'dt' && e.target.value) G.date = e.target.value;
+  save();
+});
+
+if (!S.squad.length) tab = 'kids';
+render();
+if (G.running) wake(true);
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
